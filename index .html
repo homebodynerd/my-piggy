@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; manifest-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#9fe3d6"><title>我的小金庫</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{color-scheme:only light}*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0 auto;max-width:460px;padding:36px 20px;background:#eaf9f6;color:#1f4148;font:17px/1.6 "PingFang TC","Noto Sans TC",system-ui,sans-serif;text-align:center}
+img{width:112px;height:112px;border-radius:27px}h1{font-size:26px;margin:14px 0 18px}
+.k{background:#fff;border-radius:26px;padding:20px;text-align:left}label{font-weight:700;display:block;margin-bottom:8px}
+textarea{width:100%;min-height:104px;font:16px/1.5 inherit;font-family:inherit;padding:12px;border:2px solid #9fe3d6;border-radius:16px;color:inherit;background:#fff;resize:vertical}
+button{font:inherit;font-weight:700;width:100%;min-height:52px;margin-top:12px;border:0;border-radius:99px;background:#9fe3d6;color:#1f4148;cursor:pointer}button.q{background:none;font-weight:400;text-decoration:underline}
+button:focus-visible,textarea:focus-visible{outline:3px solid #2fa893;outline-offset:2px}#err{color:#b32f2f;margin:8px 0 0}.s{font-size:15px;color:#46686e}ol{margin:8px 0 0;padding-left:24px}
+</style></head><body>
+<img src="icon-192.png" alt=""><h1>我的小金庫</h1>
+<div class="k" id="ask" hidden>
+  <label for="u">貼上帳簿網址</label>
+  <textarea id="u" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="err tip" placeholder="https://script.google.com/macros/s/…/exec"></textarea>
+  <p id="err" aria-live="polite"></p><button id="save">儲存</button>
+  <p class="s" id="tip">網址只會存在這支手機的瀏覽器裡，不會傳送或公開。</p>
+</div>
+<div class="k" id="ok" hidden>
+  <b>網址已存好</b>
+  <ol><li>點瀏覽器右上角「⋮」</li><li>選「加到主畫面」或「安裝」</li><li>以後點小豬圖示，就會直接打開帳簿</li></ol>
+  <button id="open">現在打開帳簿</button><button class="q" id="edit">更換網址</button>
+</div>
+<div id="go" hidden><p>正在打開帳簿</p><button class="q" id="stop">更換網址</button></div>
+<script>
+(function(){
+  var KEY='ledger-url',$=function(x){return document.getElementById(x)},timer;
+  // 只接受 Google Apps Script 的正式網址，避免被導到別的網站
+  function clean(x){
+    var m=String(x||'').trim().match(/^(https:\/\/script\.google\.com\/(?:a\/macros\/[\w.-]+|macros(?:\/u\/\d+)?)\/s\/[\w-]{20,}\/exec)(?:[?#]\S*)?$/);
+    return m?m[1]:'';
+  }
+  function get(){try{return clean(localStorage.getItem(KEY))}catch(e){return ''}}
+  function show(id){['ask','ok','go'].forEach(function(x){$(x).hidden=x!==id})}
+  function leave(){var u=get();if(u)location.replace(u);else show('ask')}
+  function edit(){clearTimeout(timer);$('u').value='';$('err').textContent='';show('ask');$('u').focus()}
+  $('save').onclick=function(){
+    var u=clean($('u').value);
+    if(!u){$('err').textContent=/\/dev\b/.test($('u').value)?'這是測試用網址，請改貼結尾是 /exec 的網址。':'網址不正確。請貼上以 https://script.google.com 開頭、/exec 結尾的完整網址。';return}
+    try{localStorage.setItem(KEY,u);if(localStorage.getItem(KEY)!==u)throw 0}catch(e){$('err').textContent='這個瀏覽器無法儲存網址，請關閉無痕模式後再試。';return}
+    try{history.replaceState(null,'','?go=1')}catch(e){}
+    show('ok');
+  };
+  $('u').oninput=function(){$('err').textContent=''};
+  $('open').onclick=leave;$('edit').onclick=edit;$('stop').onclick=edit;
+  var app=/[?&]go=1/.test(location.search)||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  if(!get())show('ask');else if(app){show('go');timer=setTimeout(leave,900)}else show('ok');
+})();
+</script></body></html>
